@@ -1,0 +1,1 @@
+export const BODY_ERROR = "nom, email and message are required."

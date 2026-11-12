@@ -1,0 +1,61 @@
+{
+  "info": {
+    "name": "Chaleur Contact",
+    "description": "POST /api/contact. Sunucu PORT=5055 ile çalışıyor olmalı (macOS 5000 portunu AirPlay için kullanır). Geçerli istekten sonra terminalde nom, email ve message görünür.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5055"
+    }
+  ],
+  "item": [
+    {
+      "name": "POST /api/contact",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nom\": \"Marie Dupont\",\n  \"email\": \"marie@example.com\",\n  \"message\": \"Bonjour\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/api/contact",
+        "description": "Geçerli iletişim formu. Beklenen yanıt 201 ve {\"message\":\"Message received.\"}."
+      }
+    },
+    {
+      "name": "POST /api/contact — geçersiz e-posta",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nom\": \"Marie Dupont\",\n  \"email\": \"marieexamplecom\",\n  \"message\": \"Bonjour\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/api/contact",
+        "description": "Geçersiz e-posta. Beklenen yanıt 400. Terminalde contact logu yazılmaz."
+      }
+    }
+  ]
+}

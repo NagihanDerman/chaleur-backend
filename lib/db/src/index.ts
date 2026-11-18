@@ -4,13 +4,35 @@ import * as schema from "./schema";
 
 const { Pool } = pg;
 
-if (!process.env.DATABASE_URL) {
-  throw new Error(
-    "DATABASE_URL must be set. Did you forget to provision a database?",
-  );
+let pool: pg.Pool | undefined;
+let database: ReturnType<typeof createDatabase> | undefined;
+
+function connectionString() {
+  const url = process.env.DATABASE_URL;
+  if (!url) {
+    throw new Error(
+      "DATABASE_URL must be set. Did you forget to provision a database?",
+    );
+  }
+  return url;
 }
 
-export const pool = new Pool({ connectionString: process.env.DATABASE_URL });
-export const db = drizzle(pool, { schema });
+export function getPool() {
+  if (!pool) {
+    pool = new Pool({ connectionString: connectionString() });
+  }
+  return pool;
+}
+
+function createDatabase() {
+  return drizzle(getPool(), { schema });
+}
+
+export function getDb() {
+  if (!database) {
+    database = createDatabase();
+  }
+  return database;
+}
 
 export * from "./schema";

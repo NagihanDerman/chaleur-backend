@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Chaleur Contact",
-    "description": "POST /api/contact. Sunucu PORT=5055 ile çalışıyor olmalı (macOS 5000 portunu AirPlay için kullanır). Geçerli istekten sonra terminalde nom, email ve message görünür.",
+    "description": "POST /api/contact mesajı kaydeder, GET /api/contact kayıtlı mesajların hepsini döner. Sunucu PORT=5055 ile çalışıyor olmalı (macOS 5000 portunu AirPlay için kullanır).",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -31,7 +31,16 @@
           }
         },
         "url": "{{baseUrl}}/api/contact",
-        "description": "Geçerli iletişim formu. Beklenen yanıt 201 ve {\"message\":\"Message received.\"}."
+        "description": "Geçerli iletişim formu. Beklenen yanıt 201 ve {\"message\":\"Message received.\"}. Mesaj Neon messages tablosuna yazılır."
+      }
+    },
+    {
+      "name": "GET /api/contact",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/contact",
+        "description": "Kayıtlı tüm mesajlar. Beklenen yanıt 200 ve bir dizi. Hiç mesaj yoksa []."
       }
     },
     {

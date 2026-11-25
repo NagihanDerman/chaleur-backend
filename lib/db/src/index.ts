@@ -1,8 +1,12 @@
 import { drizzle } from "drizzle-orm/node-postgres";
 import pg from "pg";
+import { loadEnv } from "./load-env";
 import * as schema from "./schema";
 
+loadEnv();
+
 const { Pool } = pg;
+const sslModes = new Set(["require", "verify-ca", "verify-full"]);
 
 let pool: pg.Pool | undefined;
 let database: ReturnType<typeof createDatabase> | undefined;
@@ -14,6 +18,15 @@ function connectionString() {
       "DATABASE_URL must be set. Did you forget to provision a database?",
     );
   }
+
+  const parsedUrl = new URL(url);
+  const sslMode = parsedUrl.searchParams.get("sslmode")?.toLowerCase();
+
+  if (!sslMode || !sslModes.has(sslMode)) {
+    parsedUrl.searchParams.set("sslmode", "verify-full");
+    return parsedUrl.toString();
+  }
+
   return url;
 }
 

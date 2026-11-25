@@ -29,8 +29,3 @@ externalPort = 3001
 
 [nix]
 packages = ["psmisc"]
-
-[userenv]
-
-[userenv.shared]
-PORT = "5055"

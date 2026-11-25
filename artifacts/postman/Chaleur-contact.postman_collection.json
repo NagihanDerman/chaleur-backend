@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Chaleur Contact",
-    "description": "POST /api/contact mesajı kaydeder, GET /api/contact kayıtlı mesajların hepsini döner. Sunucu PORT=5055 ile çalışıyor olmalı (macOS 5000 portunu AirPlay için kullanır).",
+    "description": "POST /api/contact mesajı kaydeder, GET /api/contact kayıtlı mesajların hepsini döner. baseUrl http://localhost:5055 olmalı. Replit önizleme adresi (*.kira.replit.dev) tarayıcı oturumu ister; Postman bu adrese ulaşamaz.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [

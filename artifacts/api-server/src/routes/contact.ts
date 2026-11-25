@@ -4,6 +4,7 @@ import { contactDto, type ContactDto } from "../dto/contact.dto.ts";
 import { validateBody } from "../middleware/validate-body.ts";
 import * as Errors from "../constants/errors.ts";
 import { logger } from "../lib/logger.ts";
+import { sendContactEmails } from "../lib/mail.ts";
 import type { ContactStore } from "./contact-store.ts";
 
 export function createContactRouter(store: ContactStore): IRouter {
@@ -33,13 +34,21 @@ export function createContactRouter(store: ContactStore): IRouter {
 
       try {
         await store.add(body);
-        res.status(201).json({
-          message: "Message received.",
-        });
       } catch (err) {
         logger.error({ err }, "Failed to save contact message");
         res.status(500).json({ message: "Could not save the message." });
+        return;
       }
+
+      try {
+        await sendContactEmails(body);
+      } catch (err) {
+        logger.error({ err }, "Failed to send contact email");
+      }
+
+      res.status(201).json({
+        message: "Message received.",
+      });
     },
   );
 

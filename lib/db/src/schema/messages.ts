@@ -8,8 +8,14 @@ import {
 
 export const messagesTable = pgTable("messages", {
   id: serial("id").primaryKey(),
-  name: varchar("name").notNull(),
-  email: varchar("email").notNull(),
+
+  name: varchar("name", { length: 255 }).notNull(),
+
+  email: varchar("email", { length: 255 }).notNull(),
+
   content: text("content").notNull(),
-  createdAt: timestamp("created_at").defaultNow(),
+
+  createdAt: timestamp("created_at")
+    .defaultNow()
+    .notNull(),
 });

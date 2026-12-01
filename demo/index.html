@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Chaleur — formulaire de contact</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family: Georgia, "Iowan Old Style", serif;
+        background: #f6f1e8;
+        color: #2b2118;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+      }
+      main {
+        width: min(32rem, calc(100% - 2rem));
+        background: #fffaf3;
+        border: 1px solid #e4d7c5;
+        padding: 1.5rem;
+      }
+      h1 {
+        font-size: 1.6rem;
+        margin: 0 0 0.4rem;
+      }
+      p {
+        margin: 0 0 1.2rem;
+      }
+      label {
+        display: block;
+        margin-bottom: 0.75rem;
+        font-family: "Avenir Next", "Segoe UI", sans-serif;
+        font-size: 0.9rem;
+      }
+      input,
+      textarea {
+        display: block;
+        width: 100%;
+        box-sizing: border-box;
+        margin-top: 0.3rem;
+        padding: 0.55rem;
+        border: 1px solid #c9b79a;
+        background: white;
+        font: inherit;
+      }
+      button {
+        margin-top: 0.4rem;
+        padding: 0.55rem 0.9rem;
+        border: 0;
+        background: #8c3d2f;
+        color: white;
+        font-family: "Avenir Next", "Segoe UI", sans-serif;
+        cursor: pointer;
+      }
+      #result {
+        min-height: 1.4rem;
+        margin-top: 1rem;
+        font-family: "Avenir Next", "Segoe UI", sans-serif;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Contact</h1>
+      <p>Page temporaire pour essayer l’API avant le site définitif.</p>
+      <form id="contact">
+        <label>
+          Nom
+          <input name="nom" maxlength="120" />
+        </label>
+        <label>
+          E-mail
+          <input name="email" maxlength="254" />
+        </label>
+        <label>
+          Message
+          <textarea name="message" maxlength="2000" rows="5"></textarea>
+        </label>
+        <button type="submit">Envoyer</button>
+      </form>
+      <p id="result" role="status"></p>
+    </main>
+    <script>
+      const api =
+        new URLSearchParams(location.search).get("api") ??
+        "http://127.0.0.1:5055";
+      const form = document.querySelector("#contact");
+      const result = document.querySelector("#result");
+
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const data = Object.fromEntries(new FormData(form));
+        result.textContent = "Envoi…";
+        try {
+          const response = await fetch(`${api}/api/contact`, {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify(data),
+          });
+          const body = await response.json().catch(() => ({}));
+          if (response.status === 201) {
+            result.textContent = "Message reçu.";
+            form.reset();
+            return;
+          }
+          result.textContent =
+            body.message ?? `Réponse ${response.status}.`;
+        } catch {
+          result.textContent = "Le serveur est injoignable.";
+        }
+      });
+    </script>
+  </body>
+</html>

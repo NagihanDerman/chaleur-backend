@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Chaleur Contact",
-    "description": "POST /api/contact mesajı kaydeder, GET /api/contact kayıtlı mesajların hepsini döner. baseUrl http://localhost:5055 olmalı. Replit önizleme adresi (*.kira.replit.dev) tarayıcı oturumu ister; Postman bu adrese ulaşamaz.",
+    "description": "POST /api/contact mesajı kaydeder. Kayıtlı mesajlar herkese açık bir yoldan dönmez. baseUrl http://localhost:5055 olmalı.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -35,12 +35,12 @@
       }
     },
     {
-      "name": "GET /api/contact",
+      "name": "GET /api/contact — liste fermée",
       "request": {
         "method": "GET",
         "header": [],
         "url": "{{baseUrl}}/api/contact",
-        "description": "Kayıtlı tüm mesajlar. Beklenen yanıt 200 ve bir dizi. Hiç mesaj yoksa []."
+        "description": "Liste publique fermée. Beklenen yanıt 404. Kayıtları görmek için kabukta pnpm messages."
       }
     },
     {

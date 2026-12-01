@@ -7,8 +7,11 @@
     "build": "pnpm run typecheck && pnpm -r --if-present run build",
     "typecheck:libs": "tsc --build",
     "typecheck": "pnpm run typecheck:libs && pnpm -r --filter \"./artifacts/**\" --filter \"./scripts\" --if-present run typecheck",
+    "dev": "pnpm --filter @workspace/api-server run dev",
     "test": "pnpm --filter @workspace/api-server run test",
-    "messages": "pnpm --filter @workspace/scripts run messages"
+    "messages": "pnpm --filter @workspace/scripts run messages",
+    "resend-message": "pnpm --filter @workspace/scripts run resend-message",
+    "demo": "pnpm --filter @workspace/scripts run demo"
   },
   "private": true,
   "dependencies": {

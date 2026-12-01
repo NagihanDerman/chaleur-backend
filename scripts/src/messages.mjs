@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
+import pg from "pg";
 
 function loadEnv() {
   let dir = process.cwd();
@@ -31,33 +32,37 @@ function printMessage(message) {
 
 loadEnv();
 
-const port = process.env.PORT ?? "5055";
-const url = `http://127.0.0.1:${port}/api/contact`;
+if (!process.env.DATABASE_URL) {
+  console.error("DATABASE_URL est absent.");
+  process.exit(1);
+}
 
-let response;
+const client = new pg.Client({ connectionString: process.env.DATABASE_URL });
+
 try {
-  response = await fetch(url);
+  await client.connect();
+  const result = await client.query(
+    "select id, name, email, content, created_at from messages order by id asc",
+  );
+  const messages = result.rows.map((row) => ({
+    id: row.id,
+    nom: row.name,
+    email: row.email,
+    message: row.content,
+    createdAt: row.created_at,
+  }));
+
+  if (messages.length === 0) {
+    console.log("Aucun message.");
+  } else {
+    console.log(`${messages.length} message(s)\n`);
+    for (const message of messages) {
+      printMessage(message);
+    }
+  }
 } catch {
-  console.error(`Serveur injoignable sur le port ${port}.`);
-  console.error("Démarre d'abord : pnpm --filter @workspace/api-server run dev");
-  process.exit(1);
-}
-
-if (!response.ok) {
-  const body = await response.text();
-  console.error(`GET /api/contact a répondu ${response.status}.`);
-  console.error(body);
-  process.exit(1);
-}
-
-const messages = await response.json();
-
-if (messages.length === 0) {
-  console.log("Aucun message.");
-  process.exit(0);
-}
-
-console.log(`${messages.length} message(s)\n`);
-for (const message of messages) {
-  printMessage(message);
+  console.error("Lecture de la base impossible.");
+  process.exitCode = 1;
+} finally {
+  await client.end();
 }

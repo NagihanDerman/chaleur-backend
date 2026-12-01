@@ -1,29 +1,83 @@
-# Chaleur et partage — API
+# Chaleur Backend
 
-API Node.js et Express pour l’association **Chaleur et partage**. Elle fournit des routes de statut et permet de créer et consulter des messages de contact.
+API qui enregistre les messages envoyés depuis le formulaire de contact. `POST /api/contact` écrit le message dans la table `messages` de Neon Postgres, puis demande à Resend d’avertir l’association. La liste des messages n’est pas exposée publiquement.
 
-## Démarrer
+## Pile technique
 
-Dans Replit, lance le projet avec le bouton **Run**. Le service utilise le port fourni par Replit; l’API est configurée sur le port `8080`.
+- workspace pnpm, Node.js, TypeScript
+- API : Express 5
+- Base de données : Neon Postgres et Drizzle ORM
+- Validation : Zod
 
-En local, depuis la racine du projet :
+## Variables d'environnement
+
+Sur Replit il n'y a pas de fichier `.env`. Les variables se trouvent dans **Tools → Secrets**. Après un changement, arrête le serveur puis relance-le.
+
+| Clé | Valeur sur Replit |
+| --- | --- |
+| `DATABASE_URL` | chaîne de connexion Neon, non recopiée ici |
+| `RESEND_API_KEY` | clé API Resend, non recopiée ici |
+| `MAIL_FROM` | `onboarding@resend.dev` |
+| `MAIL_TO` | `dermannagihan@gmail.com` |
+| `CORS_ORIGIN` | `http://localhost:5173` |
+| `PORT` | `8080` |
+| `SESSION_SECRET` | présente dans Secrets, non lue par le serveur actuel |
+
+Sur l'ordinateur, les mêmes clés sont dans le fichier `.env` à la racine. `PORT` y vaut `5055`. Ce fichier n'est pas versionné. Ne place pas la chaîne de connexion ni la clé API dans le dépôt.
+
+## Lancement en local
 
 ```bash
 pnpm install
 pnpm --filter @workspace/api-server run dev
 ```
 
-## Routes
+Le serveur démarre sur `http://localhost:5055`. La collection Postman est dans `artifacts/postman/Chaleur-contact.postman_collection.json`. La valeur `baseUrl` de la collection doit être `http://localhost:5055`.
+
+## Lancement sur Replit
+
+1. Vérifie les six clés dans **Tools → Secrets**.
+2. Si un ancien processus occupe le port 8080, exécute `fuser -k 8080/tcp` dans le shell.
+3. Démarre le serveur :
+
+```bash
+pnpm --filter @workspace/api-server run dev
+```
+
+Le terminal affiche `Server listening` et `port: 8080`. L'adresse Postman est la valeur `https://….kira.replit.dev` de la barre d'adresse. N'ajoute pas `:8080` à la fin. Si l'aperçu demande une session, ouvre **Networking** et désactive **Private preview**.
+
+Pour envoyer un message depuis le shell Replit :
+
+```bash
+curl -sS -X POST http://127.0.0.1:8080/api/contact \
+  -H 'content-type: application/json' \
+  -d '{"nom":"Replit Test","email":"replit@example.com","message":"connexion neon"}'
+```
+
+La réponse est `{"message":"Message received."}`. Le message est d'abord enregistré dans Neon. Resend envoie ensuite une notification à `MAIL_TO` et un accusé de réception à l'adresse du formulaire. Si l'envoi échoue, l'enregistrement reste en base et la réponse reste `201`. Pour lire les messages depuis la base, un message par bloc :
+
+```bash
+pnpm messages
+```
+
+Le formulaire temporaire, en attendant le site définitif :
+
+```bash
+pnpm demo
+```
+
+La page s’ouvre sur `http://localhost:5173`. Sur l'ordinateur elle appelle l’API sur `http://127.0.0.1:5055`. Cette origine est celle de `CORS_ORIGIN` dans les Secrets Replit.
+
+## API
 
 | Méthode | Chemin | Résultat |
 | --- | --- | --- |
-| `GET` | `/api/` | Indique que le serveur fonctionne |
-| `GET` | `/api/status` | Renvoie `{"status":"OK"}` |
-| `GET` | `/api/healthz` | Vérification de santé du service |
-| `GET` | `/api/contact` | Renvoie les messages de contact enregistrés |
-| `POST` | `/api/contact` | Enregistre un message de contact |
+| `GET` | `/api/` | `200` et `{"message":"Server running"}` |
+| `GET` | `/api/status` | `200` et `{"status":"OK"}` |
+| `GET` | `/api/healthz` | `200` et `{"status":"ok"}` |
+| `POST` | `/api/contact` | `201` pour un corps valide |
 
-Pour créer un message, envoie un corps JSON comme celui-ci :
+Corps de la requête `POST` :
 
 ```json
 {
@@ -33,34 +87,34 @@ Pour créer un message, envoie un corps JSON comme celui-ci :
 }
 ```
 
-Les champs sont obligatoires et l’adresse e-mail doit être valide. Une requête valide renvoie le statut `201`; un corps invalide renvoie `400`.
+Un champ vide, un e-mail invalide ou un texte trop long renvoie `400` et `{"message":"nom, email and message are required."}`. Si la base est injoignable, `POST` renvoie `{"message":"Could not save the message."}`. Une erreur inattendue renvoie `500` et `{"message":"Unexpected server error."}`, sans détail technique. Plus de dix envois en quinze minutes renvoient `429`. `GET /api/contact` répond `404` : la liste n’est pas publique.
 
-## Tester avec Postman
-
-Utilise l’adresse de développement Replit comme `baseUrl`, sans ajouter `/api` à la fin. Par exemple :
-
-- Vérifier le service : `GET {{baseUrl}}/api/status`
-- Lister les messages : `GET {{baseUrl}}/api/contact`
-- Envoyer un message : `POST {{baseUrl}}/api/contact`
-
-Pour le `POST`, sélectionne **Body → raw → JSON**. Si l’aperçu Replit est privé, authentifie la requête avec un token d’accès de développement dans **Authorization → Bearer Token**. Ne partage pas ce token.
-
-## Base de données et secrets
-
-Le serveur PostgreSQL lit la variable `DATABASE_URL`. Dans Replit, configure les secrets depuis **Tools → Secrets**. En local, le paquet de base de données charge un fichier `.env` s’il en trouve un dans le projet ou ses dossiers parents.
-
-Ne mets jamais une chaîne de connexion ou un token dans ce README, dans le code source ou dans Git. Replit peut gérer `DATABASE_URL` automatiquement; vérifie que la base configurée est bien celle souhaitée.
-
-## Vérifications
+Si l’e-mail échoue, le message reste en base. Le journal indique seulement son numéro. Pour renvoyer la notification :
 
 ```bash
-pnpm --filter @workspace/api-server run test
-pnpm run typecheck
+pnpm resend-message 14
 ```
 
-## Structure principale
+Remplace `14` par le numéro affiché dans le journal.
 
-- `artifacts/api-server/src/routes/` — routes de santé et de contact
-- `artifacts/api-server/src/dto/contact.dto.ts` — validation des messages
-- `artifacts/api-server/src/routes/contact-store.ts` — lecture et enregistrement des messages
-- `lib/db/src/` — connexion PostgreSQL et schéma de base de données
+## Base de données
+
+Projet Neon `message-project`, base `neondb`, table `messages`.
+
+| Champ du formulaire | Colonne de la table |
+| --- | --- |
+| `nom` | `name` |
+| `email` | `email` |
+| `message` | `content` |
+
+`id` s'incrémente automatiquement. `created_at` conserve l'instant de l'enregistrement. Le schéma se trouve dans `lib/db/src/schema/messages.ts`.
+
+## Autres commandes
+
+```bash
+pnpm run typecheck
+pnpm run test
+pnpm --filter @workspace/db run push
+```
+
+`push` applique le schéma à la base et sert uniquement pendant le développement. La table `messages` existe déjà sur Neon, donc cette commande n'est pas nécessaire en usage normal.

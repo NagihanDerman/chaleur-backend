@@ -6,10 +6,16 @@
   "scripts": {
     "hello": "tsx ./src/hello.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "messages": "node ./src/messages.mjs"
+    "messages": "node ./src/messages.mjs",
+    "resend-message": "node ./src/resend-message.mjs",
+    "demo": "node ./src/demo.mjs"
   },
   "devDependencies": {
     "@types/node": "catalog:",
     "tsx": "catalog:"
+  },
+  "dependencies": {
+    "pg": "^8.23.0",
+    "resend": "^6.41.0"
   }
 }

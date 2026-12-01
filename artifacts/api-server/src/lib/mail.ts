@@ -1,4 +1,4 @@
-import sgMail from "@sendgrid/mail";
+import { Resend } from "resend";
 
 import type { ContactDto } from "../dto/contact.dto.ts";
 import { logger } from "./logger.ts";
@@ -10,7 +10,7 @@ type MailConfig = {
 };
 
 function mailConfig(): MailConfig | null {
-  const apiKey = process.env.SENDGRID_API_KEY?.trim();
+  const apiKey = process.env.RESEND_API_KEY?.trim();
   const from = process.env.MAIL_FROM?.trim();
   const to = process.env.MAIL_TO?.trim();
   if (!apiKey || !from || !to) {
@@ -19,24 +19,46 @@ function mailConfig(): MailConfig | null {
   return { apiKey, from, to };
 }
 
-export async function sendContactEmails(contact: ContactDto): Promise<void> {
+async function sendOne(
+  resend: Resend,
+  message: {
+    to: string;
+    from: string;
+    subject: string;
+    text: string;
+    replyTo?: string;
+  },
+) {
+  const result = await resend.emails.send(message);
+  if (result.error) {
+    throw new Error("Resend rejected the message");
+  }
+}
+
+export async function sendContactEmails(
+  contact: ContactDto,
+  messageId: number,
+): Promise<void> {
   const config = mailConfig();
   if (!config) {
-    logger.warn("SendGrid is not configured. Contact email was not sent.");
+    logger.warn(
+      { messageId },
+      "Resend is not configured. Contact email was not sent.",
+    );
     return;
   }
 
-  sgMail.setApiKey(config.apiKey);
+  const resend = new Resend(config.apiKey);
 
   const results = await Promise.allSettled([
-    sgMail.send({
+    sendOne(resend, {
       to: config.to,
       from: config.from,
       replyTo: contact.email,
       subject: "Nouveau message de contact",
       text: `Nom: ${contact.nom}\nE-mail: ${contact.email}\n\n${contact.message}`,
     }),
-    sgMail.send({
+    sendOne(resend, {
       to: contact.email,
       from: config.from,
       subject: "Nous avons bien reçu votre message",
@@ -46,7 +68,7 @@ export async function sendContactEmails(contact: ContactDto): Promise<void> {
 
   for (const result of results) {
     if (result.status === "rejected") {
-      logger.error({ err: result.reason }, "Failed to send contact email");
+      logger.error({ messageId }, "Failed to send contact email");
     }
   }
 }

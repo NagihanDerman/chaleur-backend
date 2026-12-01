@@ -1,13 +1,15 @@
 import { z } from "zod";
 
-const requiredText = z.string().trim().min(1);
+const requiredName = z.string().trim().min(1).max(120);
 
-const requiredEmail = z.string().trim().email();
+const requiredEmail = z.string().trim().email().max(254);
+
+const requiredMessage = z.string().trim().min(1).max(2000);
 
 export const contactDto = z.object({
-  nom: requiredText,
+  nom: requiredName,
   email: requiredEmail,
-  message: requiredText,
+  message: requiredMessage,
 });
 
 export type ContactDto = z.infer<typeof contactDto>;

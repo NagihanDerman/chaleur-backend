@@ -29,44 +29,60 @@ Sur l'ordinateur, les mêmes clés sont dans le fichier `.env` à la racine. `PO
 
 ```bash
 pnpm install
-pnpm --filter @workspace/api-server run dev
+pnpm dev
 ```
 
-Le serveur démarre sur `http://localhost:5055`. La collection Postman est dans `artifacts/postman/Chaleur-contact.postman_collection.json`. La valeur `baseUrl` de la collection doit être `http://localhost:5055`.
+Le serveur démarre sur `http://localhost:5055`. Laisse ce terminal ouvert.
 
 ## Lancement sur Replit
 
-1. Vérifie les six clés dans **Tools → Secrets**.
-2. Si un ancien processus occupe le port 8080, exécute `fuser -k 8080/tcp` dans le shell.
-3. Démarre le serveur :
+1. Vérifie les clés dans **Tools → Secrets**.
+2. Dans le shell du projet :
 
 ```bash
-pnpm --filter @workspace/api-server run dev
+pnpm dev
 ```
 
-Le terminal affiche `Server listening` et `port: 8080`. L'adresse Postman est la valeur `https://….kira.replit.dev` de la barre d'adresse. N'ajoute pas `:8080` à la fin. Si l'aperçu demande une session, ouvre **Networking** et désactive **Private preview**.
-
-Pour envoyer un message depuis le shell Replit :
+Si le port 8080 est déjà occupé, une seule commande libère le port puis démarre le serveur :
 
 ```bash
-curl -sS -X POST http://127.0.0.1:8080/api/contact \
-  -H 'content-type: application/json' \
-  -d '{"nom":"Replit Test","email":"replit@example.com","message":"connexion neon"}'
+pnpm restart
 ```
 
-La réponse est `{"message":"Message received."}`. Le message est d'abord enregistré dans Neon. Resend envoie ensuite une notification à `MAIL_TO` et un accusé de réception à l'adresse du formulaire. Si l'envoi échoue, l'enregistrement reste en base et la réponse reste `201`. Pour lire les messages depuis la base, un message par bloc :
+Le terminal affiche `Server listening` et `port: 8080`. Laisse ce shell ouvert. Les commandes suivantes vont dans un second shell. L'adresse publiée est `https://chaleur-backend--nagihan624.replit.app`. N'ajoute pas `:8080` à la fin. L'adresse `https://….kira.replit.dev` reste l'aperçu de développement.
+
+## Commandes
+
+Le serveur doit déjà tourner. Chaque commande se lance depuis la racine du projet.
+
+| Commande | Rôle |
+| --- | --- |
+| `pnpm health` | Vérifie `GET /api/healthz` et `GET /api/status`. Les deux répondent `200`. |
+| `pnpm cors` | Vérifie que `http://localhost:5173` est accepté et qu'une origine inconnue est refusée. |
+| `pnpm contact` | Enregistre un message dans Neon et demande l'envoi des deux e-mails. La réponse attendue est `201`. |
+| `pnpm messages` | Affiche les lignes de la table `messages`, une par bloc. |
+| `pnpm resend-message 15` | Renvoie les e-mails du message `15`. Remplace `15` par le numéro du journal. |
+| `pnpm demo` | Ouvre le formulaire temporaire sur `http://localhost:5173`. |
+| `pnpm test` | Lance les 15 tests unitaires, sans Neon ni Resend. |
+
+Sans argument, `pnpm contact` enregistre le nom `Script` et le texte `Test depuis le script`. Chaque exécution ajoute une nouvelle ligne. Elle ne modifie pas les lignes déjà présentes. Les valeurs se passent après `--` :
 
 ```bash
-pnpm messages
+pnpm contact -- "Bonjour, je souhaite des informations"
+pnpm contact -- "Christelle" "Salut, comment ca va ?"
+pnpm contact -- "Marie" "marie@example.com" "Bonjour Marie"
 ```
 
-Le formulaire temporaire, en attendant le site définitif :
+Un seul argument remplace le texte. Le nom reste `Script` et l'e-mail reste `MAIL_TO`. Deux arguments sont le nom, puis le texte. L'e-mail reste `MAIL_TO`. Trois arguments sont le nom, l'e-mail, puis le texte. L'expéditeur d'essai de Resend ne délivre qu'à l'adresse du compte, `MAIL_TO`. Une autre adresse est tout de même enregistrée dans Neon.
+
+Pour interroger l'adresse publiée au lieu du serveur local, ajoute l'adresse après `--` :
 
 ```bash
-pnpm demo
+pnpm health -- https://chaleur-backend--nagihan624.replit.app
+pnpm contact -- https://chaleur-backend--nagihan624.replit.app
 ```
 
-La page s’ouvre sur `http://localhost:5173`. Sur l'ordinateur elle appelle l’API sur `http://127.0.0.1:5055`. Cette origine est celle de `CORS_ORIGIN` dans les Secrets Replit.
+Le formulaire temporaire appelle l'API locale : `http://127.0.0.1:5055` sur l'ordinateur, `http://127.0.0.1:8080` sur Replit en ajoutant `?api=http://127.0.0.1:8080` à l'adresse de la page. Cette page n'est pas obligatoire. Postman non plus : la collection `artifacts/postman/Chaleur-contact.postman_collection.json` sert seulement à essayer les requêtes à la main. En local, son `baseUrl` reste `http://localhost:5055`.
 
 ## API
 
@@ -89,13 +105,7 @@ Corps de la requête `POST` :
 
 Un champ vide, un e-mail invalide ou un texte trop long renvoie `400` et `{"message":"nom, email and message are required."}`. Si la base est injoignable, `POST` renvoie `{"message":"Could not save the message."}`. Une erreur inattendue renvoie `500` et `{"message":"Unexpected server error."}`, sans détail technique. Plus de dix envois en quinze minutes renvoient `429`. `GET /api/contact` répond `404` : la liste n’est pas publique.
 
-Si l’e-mail échoue, le message reste en base. Le journal indique seulement son numéro. Pour renvoyer la notification :
-
-```bash
-pnpm resend-message 14
-```
-
-Remplace `14` par le numéro affiché dans le journal.
+Si l’e-mail échoue, le message reste en base et la réponse reste `201`. Le journal indique seulement `Failed to send contact email` et le numéro du message. La commande `pnpm resend-message` renvoie alors les deux e-mails.
 
 ## Base de données
 

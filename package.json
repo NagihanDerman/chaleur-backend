@@ -11,7 +11,10 @@
     "test": "pnpm --filter @workspace/api-server run test",
     "messages": "pnpm --filter @workspace/scripts run messages",
     "resend-message": "pnpm --filter @workspace/scripts run resend-message",
-    "demo": "pnpm --filter @workspace/scripts run demo"
+    "demo": "pnpm --filter @workspace/scripts run demo",
+    "health": "pnpm --filter @workspace/scripts run health",
+    "contact": "pnpm --filter @workspace/scripts run contact",
+    "cors": "pnpm --filter @workspace/scripts run cors"
   },
   "private": true,
   "dependencies": {

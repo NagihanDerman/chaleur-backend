@@ -8,15 +8,14 @@ import { logger } from "../lib/logger.ts";
 import { sendContactEmails } from "../lib/mail.ts";
 import type { ContactStore } from "./contact-store.ts";
 
-const contactRateLimit = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  limit: 10,
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: { message: "Too many messages. Try again later." },
-});
-
 export function createContactRouter(store: ContactStore): IRouter {
+  const contactRateLimit = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 10,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { message: "Too many messages. Try again later." },
+  });
   const contactRouter: IRouter = Router();
 
   // POST /api/contact
